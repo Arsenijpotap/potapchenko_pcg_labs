@@ -40,7 +40,7 @@ function render() {
   const {mesh,model} = object, fallbackP1 = [20,0,-15], fallbackP2 = [20,70,95];
   const p1 = vector("a"), p2 = vector("b"), light = vector("l");
   const stats = drawPerspective($("camera"),world,mesh,cameraFrame,{
-    ...cameraState, mode:object.mode, showAxis:$("showAxis").checked,
+    ...cameraState, mode:object.mode, textured:$("texture").checked, showAxis:$("showAxis").checked,
     p1:valid(p1) ? p1 : fallbackP1, p2:valid(p2) ? p2 : fallbackP2,
     light:valid(light) ? light : [150,220,260], cull:$("cull").checked, mirrored:determinant(model)<0
   });
@@ -119,7 +119,18 @@ onSubmit("seedForm",() => {
   cameraFrame = bounds(worldVertices(object));
 });
 
-$("mode").addEventListener("change",() => {object.mode=$("mode").value; schedule();});
+$("mode").addEventListener("change",() => {
+  object.mode=$("mode").value;
+  if (object.mode !== "solid") $("texture").checked=false;
+  schedule();
+});
+$("texture").addEventListener("change",() => {
+  if ($("texture").checked) {
+    object.mode="solid";
+    $("mode").value="solid";
+  }
+  schedule();
+});
 $("reset").addEventListener("click",() => {object.model=identity(); cameraFrame=bounds(worldVertices(object)); reportError(null); schedule();});
 $("cameraReset").addEventListener("click",() => {cameraFrame=bounds(worldVertices(object)); Object.assign(cameraState,cameraDefaults); schedule();});
 for (const id of ["showAxis","cull","a0","a1","a2","b0","b1","b2","l0","l1","l2"]) $(id).addEventListener("input",schedule);

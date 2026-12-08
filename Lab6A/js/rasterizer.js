@@ -36,7 +36,7 @@ function orient(a,b,c) {
   return (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
 }
 
-function rasterize(a,b,c,color,frame) {
+function rasterize(a,b,c,color,frame,sample = null,intensity = 1) {
   let area = orient(a,b,c);
   if (Math.abs(area) <= EPS) return;
   if (area < 0) {
@@ -61,9 +61,18 @@ function rasterize(a,b,c,color,frame) {
         if (z < depth[index]) {
           depth[index] = z;
           const i = 4*index;
-          pixels[i] = color[0];
-          pixels[i+1] = color[1];
-          pixels[i+2] = color[2];
+          let pixelColor = color;
+          if (sample) {
+            // Correct the interpolated model coordinates for perspective.
+            const invW = u*a[3]+v*b[3]+w*c[3];
+            const textureU = (u*a[4]+v*b[4]+w*c[4])/invW;
+            const textureV = (u*a[5]+v*b[5]+w*c[5])/invW;
+            pixelColor = sample(textureU,textureV);
+          }
+          const brightness = sample ? intensity : 1;
+          pixels[i] = pixelColor[0]*brightness;
+          pixels[i+1] = pixelColor[1]*brightness;
+          pixels[i+2] = pixelColor[2]*brightness;
           pixels[i+3] = 255;
         }
       }

@@ -1,3 +1,4 @@
+import {sampleTexture} from "./texture.js";
 import {EPS, radians, add, sub, scale, dot, cross, norm, unit, mix, transform, multiply, lookAt, perspective} from "./math.js";
 import {clipPlanes, clipPolygon, clipLine, screen, rasterize} from "./rasterizer.js";
 
@@ -74,7 +75,7 @@ function drawOrtho(canvas, axes, vertices, mesh, box, showTriangles) {
 
 function drawPerspective(canvas, world, mesh, box, state) {
   const ctx = resizeCanvas(canvas), {width,height} = canvas;
-  const {yaw,pitch,zoom,showAxis,p1,p2,light,mode,cull,mirrored} = state;
+  const {yaw,pitch,zoom,showAxis,p1,p2,light,mode,cull,mirrored,textured} = state;
   const radius = Math.max(1,norm(box.span)/2);
   const distance = radius*3.35*zoom*Math.max(1,height/width);
   const eye = add(box.center,scale([Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw)],distance));
@@ -89,6 +90,14 @@ function drawPerspective(canvas, world, mesh, box, state) {
     const image = ctx.createImageData(width,height);
     const depth = new Float32Array(width*height).fill(Infinity);
     const frame = {width,height,depth,pixels:image.data};
+    const surfaceVertices = textured ? vertices.map((point,i) => {
+      const [x,y,z] = mesh.vertices[i];
+      return [...point,x+0.61*z,y+0.78*z];
+    }) : vertices;
+    const projectSurface = textured ? point => {
+      const invW = 1/point[3];
+      return [...project(point),invW,point[4]*invW,point[5]*invW];
+    } : project;
     for (const [i,j,k] of mesh.triangles) {
       const a = world[i], b = world[j], c = world[k];
       const raw = cross(sub(b,a),sub(c,a));
@@ -102,12 +111,13 @@ function drawPerspective(canvas, world, mesh, box, state) {
       }
       const towardLight = sub(light,center);
       const diffuse = norm(towardLight) > EPS ? Math.max(0,dot(normal,unit(towardLight))) : 0;
-      const color = [99,220,198].map(channel => Math.round(channel*(0.29+0.71*diffuse)));
-      const polygon = clipPolygon([vertices[i],vertices[j],vertices[k]]).map(project);
+      const intensity = 0.29+0.71*diffuse;
+      const color = [99,220,198].map(channel => Math.round(channel*intensity));
+      const polygon = clipPolygon([surfaceVertices[i],surfaceVertices[j],surfaceVertices[k]]).map(projectSurface);
       if (polygon.length < 3) continue;
       stats.drawn++;
       for (let p = 1; p < polygon.length-1; p++) {
-        rasterize(polygon[0],polygon[p],polygon[p+1],color,frame);
+        rasterize(polygon[0],polygon[p],polygon[p+1],color,frame,textured ? sampleTexture : null,intensity);
       }
     }
     ctx.putImageData(image,0,0);
