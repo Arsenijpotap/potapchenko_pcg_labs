@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторная № 6B · Процедурный фланец 10А</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <div><p class="kicker">Программирование компьютерной графики</p><h1>Лабораторная № 6B · Процедурный фланец 10А</h1></div>
+</header>
+<main>
+<section class="scene" aria-label="Графические виды">
+  <div class="scene-head">
+    <h2>Перспектива</h2>
+    <div class="scene-tools">
+      <label>Режим <select id="mode"><option value="wire">Каркас</option><option value="solid" selected>Поверхность</option><option value="triangles">Триангуляция</option></select></label>
+      <label><input id="showAxis" type="checkbox" checked> Ось P₁P₂</label>
+      <button id="cameraReset" type="button">Вписать модель</button>
+    </div>
+  </div>
+  <canvas id="camera" tabindex="0" aria-label="Перспектива. Стрелки вращают камеру, плюс и минус меняют приближение."></canvas>
+  <p class="help">Перетаскивание поворачивает вид по движению указателя. Колесо меняет приближение.</p>
+  <div class="projections">
+    <section><h3>Oxy · спереди</h3><canvas id="xy" aria-label="Ортографическая проекция Oxy"></canvas></section>
+    <section><h3>Oxz · сверху</h3><canvas id="xz" aria-label="Ортографическая проекция Oxz"></canvas></section>
+    <section><h3>Oyz · сбоку</h3><canvas id="yz" aria-label="Ортографическая проекция Oyz"></canvas></section>
+  </div>
+</section>
+<aside aria-label="Управление моделью">
+  <section class="panel" id="generator">
+    <h2>Генерация фланца</h2>
+    <form class="row" id="seedForm">
+      <label class="field"><span>Seed</span><input id="seed" type="number" step="1" min="-2147483648" max="2147483647" value="6" required></label>
+      <label class="field"><span>Слоёв по Z</span><select id="detail"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option></select></label>
+      <button class="primary">Построить</button>
+    </form>
+    <p class="subtle" id="meshInfo"></p>
+  </section>
+  <section class="panel">
+    <h2>Преобразования</h2>
+    <details open>
+      <summary>Перенос и масштаб</summary>
+      <div>
+        <form id="translate" class="row"><div data-vector="t:0,0,0:Δ"></div><button>Перенести</button></form>
+        <form id="scale" class="row"><div data-vector="s:1,1,1:S"></div><button>Масштаб</button></form>
+      </div>
+    </details>
+    <details>
+      <summary>Поворот вокруг Ox, Oy, Oz</summary>
+      <div><form id="rotate" class="row"><label class="field"><span>Ось</span><select id="coordAxis"><option value="0">Ox</option><option value="1">Oy</option><option value="2">Oz</option></select></label><label class="field"><span>Градусы</span><input id="coordAngle" type="number" value="30" step="any" required></label><button>Повернуть</button></form></div>
+    </details>
+    <details>
+      <summary>Поворот вокруг оси P₁P₂</summary>
+      <div>
+        <form id="arbitrary">
+          <div data-vector="a:20,0,-15:"></div><div data-vector="b:20,70,95:"></div>
+          <div class="row"><label class="field"><span>Градусы</span><input id="axisAngle" type="number" value="35" step="any" required></label><button>Повернуть</button></div>
+        </form>
+      </div>
+    </details>
+    <details>
+      <summary>Освещение и отсечение</summary>
+      <div>
+        <div data-vector="l:150,220,260:"></div>
+        <label class="check"><input id="cull" type="checkbox" checked> Отсекать нелицевые грани</label>
+      </div>
+    </details>
+    <p id="message" role="status"></p>
+  </section>
+  <section class="panel">
+    <h2>Итоговая матрица M</h2>
+    <table aria-label="Итоговая матрица моделирования"><tbody id="matrix"></tbody></table>
+    <button id="reset" type="button">Сброс преобразований</button>
+  </section>
+  <section class="panel">
+    <h2>Геометрия</h2>
+    <dl id="diagnostics"></dl>
+  </section>
+</aside>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
